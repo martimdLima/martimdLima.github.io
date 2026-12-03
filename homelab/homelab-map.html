@@ -1,0 +1,519 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Homelab map (public overview)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<style>
+/* Architectural plan: isolated networks are walled rooms (heavy wall + hatch), host layers have thin walls, doors are allowed crossings.
+   The route colour (--route) is reserved for the active flow or selection. Colour never carries meaning alone: flows differ by dash pattern. */
+:root{
+  --sheet:#e9edea; --paper:#f8faf7; --bldg:#f1f4f1; --ink:#1b2125; --ink2:#46535a; --wall:#1f272b; --hair:#c2cbc6; --edge:#8a9893;
+  --fix:#ffffff; --fix-line:#39454b; --title:#1d5559; --title-ink:#eef5f3; --title-ink2:#b9d4d0;
+  --route:#c4401a; --route-soft:#f7dfd6; --focus:#1d5559;
+  --rt-host:#dfe5e8; --rt-entry:#ece3cd; --rt-ops:#d2e7e4; --rt-media:#e3d9ea; --rt-arr:#dde8cc; --rt-vpn:#efd8cd; --rt-vault:#d4e0f0; --rt-files:#d6e9da; --rt-notes:#eadfcb; --rt-git:#efd4dc;
+  --rh-ops:#86b9b3; --rh-media:#aa93bd; --rh-arr:#98b274; --rh-vpn:#cf9c85; --rh-vault:#86a5cc; --rh-files:#84b592; --rh-notes:#c3a674; --rh-git:#cc8fa1;
+  --lab:"Barlow Semi Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+  --body:"Barlow","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --sheet:#0d1113; --paper:#151b1e; --bldg:#101619; --ink:#e5ebe8; --ink2:#a4b1b1; --wall:#cdd7d3; --hair:#2a3438; --edge:#5f6f72;
+    --fix:#1c2427; --fix-line:#7b8b8e; --title:#12393c; --title-ink:#e8f2f0; --title-ink2:#9dc2bd;
+    --route:#ff7f50; --route-soft:#3b221a; --focus:#7fc4bd;
+    --rt-host:#1b2326; --rt-entry:#272316; --rt-ops:#142a2b; --rt-media:#221c29; --rt-arr:#1e2615; --rt-vpn:#2b1c15; --rt-vault:#16202e; --rt-files:#162618; --rt-notes:#28221a; --rt-git:#2b1a20;
+    --rh-ops:#2f6f69; --rh-media:#5d4a78; --rh-arr:#5c7a3a; --rh-vpn:#8a523b; --rh-vault:#3d5f8f; --rh-files:#3b7a4b; --rh-notes:#8a6d34; --rh-git:#8a4558;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --sheet:#0d1113; --paper:#151b1e; --bldg:#101619; --ink:#e5ebe8; --ink2:#a4b1b1; --wall:#cdd7d3; --hair:#2a3438; --edge:#5f6f72;
+  --fix:#1c2427; --fix-line:#7b8b8e; --title:#12393c; --title-ink:#e8f2f0; --title-ink2:#9dc2bd;
+  --route:#ff7f50; --route-soft:#3b221a; --focus:#7fc4bd;
+  --rt-host:#1b2326; --rt-entry:#272316; --rt-ops:#142a2b; --rt-media:#221c29; --rt-arr:#1e2615; --rt-vpn:#2b1c15; --rt-vault:#16202e; --rt-files:#162618; --rt-notes:#28221a; --rt-git:#2b1a20;
+  --rh-ops:#2f6f69; --rh-media:#5d4a78; --rh-arr:#5c7a3a; --rh-vpn:#8a523b; --rh-vault:#3d5f8f; --rh-files:#3b7a4b; --rh-notes:#8a6d34; --rh-git:#8a4558;
+}
+*{box-sizing:border-box}
+::selection{background:var(--title);color:var(--title-ink)}
+html{scrollbar-color:var(--edge) var(--sheet)}
+body{background:var(--sheet);color:var(--ink);font:15px/1.5 var(--body);caret-color:var(--route);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:16px 56px}
+.wrap{max-width:1560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* title block: the project's drawing header, real facts only */
+.titleblock{background:var(--title);color:var(--title-ink);border-radius:3px;display:grid;grid-template-columns:minmax(200px,1.1fr) repeat(auto-fit,minmax(176px,1fr));gap:1px;overflow:hidden}
+.titleblock>div{padding:10px 14px;background:var(--title);display:grid;gap:2px;align-content:center;box-shadow:inset 1px 0 0 rgba(255,255,255,.14)}
+.titleblock>div:first-child{box-shadow:none}
+.titleblock .k{font:600 11px/1 var(--lab);letter-spacing:.12em;text-transform:uppercase;color:var(--title-ink2)}
+.titleblock .v{font:500 12.5px/1.35 var(--mono)}
+.titleblock h1{margin:0;overflow-wrap:anywhere;font:700 clamp(1.1rem,1.9vw,1.5rem)/1.1 var(--lab);letter-spacing:.01em;text-wrap:balance}
+
+/* toolbar */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.flows{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 520px;min-width:0}
+.btn{min-height:36px;padding:6px 12px;border:1px solid var(--edge);background:var(--paper);border-radius:3px;cursor:pointer;
+  font:600 13.5px/1.1 var(--lab);letter-spacing:.02em;display:inline-flex;align-items:center;gap:8px;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--route-soft)}
+.btn[aria-pressed="true"]{border-color:var(--route);background:var(--route-soft);box-shadow:inset 0 0 0 1px var(--route)}
+.btn svg{width:30px;height:8px;flex:none;overflow:visible}
+.btn svg line{stroke:currentColor;stroke-width:2.2}
+.find{min-height:36px;padding:6px 10px;border:1px solid var(--edge);background:var(--paper);border-radius:3px;width:240px;max-width:100%}
+.find::placeholder{color:var(--ink2);opacity:1}
+
+/* plan + inspector */
+.main>div{min-width:0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media (max-width:1100px){.main{grid-template-columns:1fr}}
+.sheet{background:var(--paper);border:1px solid var(--edge);border-radius:3px;overflow-x:auto;scrollbar-color:var(--edge) var(--paper)}
+.sheet svg{display:block;width:100%;min-width:1000px;height:auto}
+.side{background:var(--paper);border:1px solid var(--edge);border-radius:3px;padding:16px 18px;display:grid;gap:12px;position:sticky;top:max(12px, env(safe-area-inset-top, 0px));max-height:calc(100vh - 24px);overflow:auto}
+.side h2{margin:0;font:700 1.35rem/1.15 var(--lab);letter-spacing:.01em;text-wrap:balance}
+.side p{margin:0}
+.side .head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.keytag{display:inline-grid;place-items:center;min-width:30px;height:24px;padding:0 6px;border-radius:12px;background:var(--wall);color:var(--paper);font:500 12px/1 var(--mono);flex:none;margin-top:2px;font-variant-numeric:tabular-nums}
+.hb{display:flex;gap:6px;margin-left:auto}
+.close,.fold{display:none}
+.panhint{display:none;margin:6px 2px 0;font-size:13px;color:var(--ink2)}
+.side.folded>:not(.head){display:none}
+.side dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.side dt{color:var(--ink2)}
+.side dd{margin:0;font:400 12.5px/1.45 var(--mono);overflow-wrap:anywhere}
+.side a{color:var(--focus);text-underline-offset:3px}
+.side ol{margin:0;padding-left:22px;display:grid;gap:6px;font-size:14.5px}
+.side .sub{font:600 12px/1 var(--lab);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:2px 0 -4px}
+.hint{font-size:13.5px;color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:30px;padding:4px 9px;border:1px solid var(--edge);background:transparent;border-radius:3px;cursor:pointer;font:600 13px/1 var(--lab);letter-spacing:.02em;transition:background .15s,border-color .15s}
+.chip:hover{border-color:var(--route);background:var(--route-soft)}
+@media (max-width:760px){
+  .titleblock{grid-template-columns:1fr 1fr}
+  .titleblock>div{padding:7px 10px}
+  .titleblock>div:first-child{grid-column:1/-1}
+  .titleblock h1{font-size:1.35rem}
+  .flows{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+  .flows .btn{flex:none}
+  .sheet{overflow-x:auto;overflow-y:hidden}
+  .sheet svg{min-width:1240px}
+  .panhint{display:block}
+  .side[data-state="detail"]{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;max-height:50vh;border-radius:10px 10px 0 0;
+    padding-bottom:max(18px, env(safe-area-inset-bottom, 0px));box-shadow:0 -10px 28px rgba(0,0,0,.28)}
+  .close,.fold{display:inline-flex}
+  .find{width:100%}
+  table{min-width:0}
+  thead{display:none}
+  tbody tr{display:grid;grid-template-columns:36px minmax(0,1fr);gap:2px 8px;padding:9px 2px;border-bottom:1px solid var(--hair)}
+  td{border:0;padding:0}
+  td.n{grid-row:1}
+  td:nth-child(2){grid-column:2;font-size:15px}
+  td:nth-child(n+3){grid-column:2;display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;min-width:0;overflow-wrap:anywhere}
+  td:nth-child(n+3)>span{min-width:0}
+  td:nth-child(n+3)::before{content:attr(data-l);color:var(--ink2);font:600 12px/1.7 var(--lab);letter-spacing:.08em;text-transform:uppercase}
+  td:nth-child(n+3):has(>span:empty){display:none}
+  section.sched{padding:12px 12px 4px}
+}
+
+/* plan drawing */
+.room .rect{fill:var(--rt);stroke:var(--wall);transition:opacity .16s}
+.room.iso .rect{stroke-width:3.4}
+.room:not(.iso) .rect{stroke-width:1.3}
+.room .hatch{fill:url(#hatch);opacity:.6;pointer-events:none}
+.room .rn{fill:var(--ink);font:700 12.5px var(--lab);letter-spacing:.1em;text-transform:uppercase}
+.room .rc{fill:var(--ink2);font:400 10.5px var(--mono)}
+.room.faint{opacity:.38}
+.bldg{fill:var(--bldg);stroke:var(--wall);stroke-width:5}
+.bldg-label{fill:var(--ink);font:700 12.5px var(--lab);letter-spacing:.1em;text-transform:uppercase}
+.door path,.door line.gap{fill:none;transition:stroke .15s}
+.door line.gap{stroke:var(--bldg);stroke-width:5.8}
+.door .sw{stroke:var(--ink2);stroke-width:1.1}
+.door.on .sw{stroke:var(--route);stroke-width:1.8}
+.edge{fill:none;stroke:var(--edge);stroke-width:1;opacity:.3;transition:opacity .16s,stroke .16s}
+.edge.on{stroke:var(--route);stroke-width:2.5;opacity:1}
+.edge.dim{opacity:.07}
+.node{cursor:pointer;transition:opacity .16s}
+.node rect.box{fill:var(--fix);stroke:var(--fix-line);stroke-width:1.1}
+.node .t{fill:var(--ink);font:600 13.5px var(--lab);letter-spacing:.01em}
+.node .s{fill:var(--ink2);font:400 10.5px var(--mono)}
+.node .kb circle{fill:var(--wall);stroke:var(--paper);stroke-width:1.5}
+.node .kb text{fill:var(--paper);font:500 9.5px var(--mono);text-anchor:middle}
+.node.ext rect.box{stroke-dasharray:5 3;fill:var(--paper)}
+.node.off rect.box{stroke:var(--edge);stroke-dasharray:2 3}
+.node.off .t{fill:var(--ink2)}
+.node .sso{fill:var(--focus);font:700 9.5px var(--lab);letter-spacing:.08em;text-anchor:end}
+.node.sel rect.box{stroke:var(--route);stroke-width:2.6;fill:var(--route-soft)}
+.node.hit rect.box{stroke:var(--ink);stroke-width:2.6}
+.node.dim{opacity:.26}
+.node:focus-visible{outline:none}
+.node:focus-visible rect.box{stroke:var(--focus);stroke-width:3.2}
+@media (prefers-reduced-motion: reduce){.room .rect,.door path,.edge,.node,.btn,.chip{transition:none}}
+
+/* legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13.5px;color:var(--ink2);padding:2px 2px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend svg{overflow:visible;flex:none}
+
+/* module schedule */
+section.sched{background:var(--paper);border:1px solid var(--edge);border-radius:3px;padding:14px 16px 6px}
+section.sched h2{margin:0 0 8px;color:var(--ink);font:700 1.25rem/1.1 var(--lab);letter-spacing:.01em}
+.tscroll{overflow-x:auto;scrollbar-color:var(--edge) var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:900px}
+th{font:600 12px/1 var(--lab);text-transform:uppercase;letter-spacing:.1em;color:var(--ink2);text-align:left;padding:8px 8px;border-bottom:2px solid var(--wall);position:sticky;top:0;background:var(--paper);white-space:nowrap}
+th button{all:unset;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+th button::after{opacity:.38;content:"";width:9px;height:9px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 7 L5 2.5 L9 7' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 7 L5 2.5 L9 7' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat}
+th[aria-sort] button::after{opacity:1}
+th[aria-sort="descending"] button::after{transform:rotate(180deg)}
+td{padding:7px 8px;border-bottom:1px solid var(--hair);vertical-align:top}
+td.n{font:500 12.5px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink2);width:48px}
+td.m{font:400 12.5px var(--mono);overflow-wrap:anywhere}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--route-soft)}
+tbody tr.cur td{background:var(--route-soft);box-shadow:inset 0 -1px 0 var(--route)}
+tbody tr.nomatch{display:none!important}
+tbody tr:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.zs{display:inline-block;width:11px;height:11px;border:1px solid var(--wall);background:var(--rt);margin-right:7px;vertical-align:-1px}
+.pill{font:600 11.5px/1 var(--lab);letter-spacing:.06em;padding:3px 7px;border-radius:3px;border:1px solid var(--edge);white-space:nowrap}
+.pill.sso{border-color:var(--title);color:var(--focus)}
+footer{font-size:13px;color:var(--ink2);max-width:90ch}
+</style>
+
+<div class="wrap">
+  <header class="titleblock">
+    <div><h1>Homelab map</h1></div>
+    <div><span class="k">Host</span><span class="v">Debian 13 · rootless Podman</span></div>
+    <div><span class="k">LAN</span><span class="v">private</span></div>
+    <div><span class="k">Tailscale</span><span class="v">private</span></div>
+    <div><span class="k">Domain</span><span class="v">internal only</span></div>
+    <div><span class="k">State</span><span class="v">2026-12 · running</span></div>
+  </header>
+
+  <div class="toolbar">
+    <nav class="flows" id="flows" aria-label="Flows"></nav>
+    <input class="find" id="find" type="search" placeholder="Find a module, address or login" aria-label="Find a module">
+  </div>
+
+  <div class="main">
+    <div><div class="sheet" id="sheet"><svg id="map" viewBox="0 0 1240 842" role="img" aria-label="Plan of the homelab: networks drawn as rooms, modules as numbered fixtures, flows as routes"></svg></div><p class="panhint">Drag the plan sideways to pan. Tap a module for details.</p></div>
+    <aside class="side" id="side" aria-live="polite" data-state="overview"></aside>
+  </div>
+
+  <div class="legend" aria-label="Legend">
+    <span><svg width="34" height="14"><rect x="1" y="2" width="32" height="10" fill="var(--rt-ops)" stroke="var(--wall)" stroke-width="3.2"/></svg>isolated network (own subnet, heavy wall, hatched on the plan)</span>
+    <span><svg width="34" height="14"><rect x="1" y="2" width="32" height="10" fill="var(--rt-host)" stroke="var(--wall)" stroke-width="1.3"/></svg>host layer, not a network</span>
+    <span><svg width="26" height="18"><line x1="0" y1="2" x2="26" y2="2" stroke="var(--wall)" stroke-width="3.2"/><line x1="3" y1="2" x2="23" y2="2" stroke="var(--paper)" stroke-width="5.5"/><path d="M3,2 L3,17 M3,17 A15 15 0 0 0 18,2" fill="none" stroke="var(--ink2)" stroke-width="1.1"/></svg>door: an allowed crossing between networks</span>
+    <span><svg width="26" height="12"><rect x="1" y="1" width="24" height="10" fill="var(--fix)" stroke="var(--fix-line)" stroke-dasharray="5 3"/></svg>outside the laptop</span>
+    <span><svg width="26" height="12"><text x="0" y="10" font-family="Barlow Semi Condensed, sans-serif" font-weight="700" font-size="11" letter-spacing=".8" fill="var(--title)">SSO</text></svg>behind Authelia single sign-on</span>
+    <span><svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="var(--route)" stroke-width="2.5"/></svg>active route (flow or selection); the flow is told apart by its dash pattern</span>
+  </div>
+
+  <section class="sched">
+    <h2>Module schedule</h2>
+    <div class="tscroll"><table id="tbl"><thead><tr>
+      <th data-col="0" data-num="1"><button type="button">No.</button></th><th data-col="1"><button type="button">Module</button></th><th data-col="2"><button type="button">Zone</button></th>
+      <th data-col="3"><button type="button">Address</button></th><th data-col="4"><button type="button">Login</button></th><th data-col="5"><button type="button">Updates</button></th><th data-col="6"><button type="button">Backup</button></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <footer>Public overview of a private homelab. Addresses, host names, accounts, secret names, thresholds and operating detail are removed on purpose. The design and the layering are real.</footer>
+</div>
+
+<script>
+(function(){
+const D = "internal";
+const u = s => "";
+// zones: real networks / layers
+const ZONES = [
+  {id:"host", label:"Host layer", cidr:"Debian 13 · systemd · nftables", x:200,y:40,w:850,h:80},
+  {id:"entry", label:"Entry", cidr:"DNS and HTTPS entry point", x:200,y:132,w:850,h:84},
+  {id:"ops", label:"ops network", cidr:"isolated subnet · rootless Podman", x:200,y:230,w:850,h:198},
+  {id:"media", label:"media network", cidr:"isolated subnet · rootless Podman", x:200,y:442,w:850,h:110},
+  {id:"vault", label:"vault network + mail (pasta)", cidr:"isolated subnet · mail relay only", x:200,y:566,w:300,h:150},
+  {id:"files", label:"files network", cidr:"isolated subnet · proxy and mail relay only", x:514,y:566,w:536,h:110},
+  {id:"notes", label:"notes network", cidr:"isolated subnet · mail relay only", x:514,y:690,w:536,h:110},
+  {id:"git", label:"git network", cidr:"isolated subnet · HTTPS and mail relay out", x:200,y:730,w:300,h:92},
+];
+// modules
+const N = [
+  {id:"pc", t:"PC", s:"", x:16, y:150, w:160, h:52, ext:1, z:"LAN", what:"Your desktop. Browser for all web UIs.", addr:"internal", login:"-", upd:"-", bak:"-"},
+  {id:"tv", t:"TV / streaming stick", s:"LAN", x:16, y:226, w:160, h:52, ext:1, z:"LAN", what:"Jellyfin app on the TV stick.", addr:"internal", login:"service login", upd:"-", bak:"-"},
+  {id:"phone", t:"Phone", s:"Tailscale + ntfy app", x:16, y:302, w:160, h:52, ext:1, z:"Tailnet", what:"Remote access through Tailscale. Receives ntfy alerts and reports.", addr:"internal", login:"service login", upd:"-", bak:"-"},
+  {id:"ansible", t:"Ansible", s:"PC · host as code", x:16, y:378, w:160, h:52, ext:1, z:"LAN", what:"Rebuilds and checks the files and settings of the host from the repository. Runs on the PC over SSH.", addr:"internal", login:"service login", upd:"-", bak:"yes"},
+  {id:"bitwarden", t:"Bitwarden", s:"break-glass copies", x:16, y:470, w:160, h:52, ext:1, z:"Cloud", what:"Holds every human secret (passwords, recovery key, 2FA emergency codes). You type secrets from here into the vault prompts.", addr:"internal", login:"service login", upd:"-", bak:"-"},
+  {id:"internet", t:"Internet", s:"DNS upstreams · metadata", x:1074, y:60, w:150, h:52, ext:1, z:"Internet", what:"Upstream DNS for AdGuard, app metadata, Debian mirrors.", addr:"-", login:"-", upd:"-", bak:"-"},
+  {id:"registries", t:"Image registries", s:"Docker Hub · ghcr · lscr", x:1074, y:140, w:150, h:52, ext:1, z:"Internet", what:"Source of container images. Pulled by digest only.", addr:"-", login:"-", upd:"-", bak:"-"},
+  {id:"portfolio", t:"Public portfolio", s:"static edge host", x:1074, y:230, w:150, h:52, ext:1, z:"Internet", what:"The public CV site: static files on a static edge host. It runs nothing on the homelab and no router port serves it.", addr:"internal", login:"-", upd:"-", bak:"partial"},
+  {id:"pcbackup", t:"rest-server (PC)", s:"", x:1074, y:430, w:150, h:52, ext:1, z:"LAN", what:"Backup repository A (append-only restic rest-server on the PC).", addr:"internal", login:"service login", upd:"PC", bak:"partial"},
+  {id:"lacie", t:"LaCie disk", s:"repository B (mirror)", x:1074, y:510, w:150, h:52, ext:1, z:"LAN", what:"Mirror of repository A, made by the PC timer when the disk is connected.", addr:"internal", login:"-", upd:"-", bak:"-"},
+  {id:"tailscale", t:"Tailscale", s:"", x:212, y:62, w:108, h:48, z:"Host layer", what:"Remote access. AdGuard is the global tailnet nameserver (Override local DNS).", addr:"internal", login:"service login", upd:"apt", bak:"partial"},
+  {id:"firewall", t:"Firewall", s:"ufw · nft egress · bouncer", x:328, y:62, w:130, h:48, z:"Host layer", what:"Inbound firewall, container egress rules and a bouncer that bans hostile IP addresses.", addr:"-", login:"-", upd:"apt", bak:"partial"},
+  {id:"cockpit", t:"Cockpit", s:"", x:466, y:62, w:112, h:48, z:"Host layer", what:"Server admin: services, updates, journal, storage, reboot, terminal.", addr:"internal", login:"service login", upd:"apt", bak:"partial"},
+  {id:"vector", t:"Vector", s:"logs + metrics", x:586, y:62, w:90, h:48, z:"Host layer", what:"Logs: journald (all containers), Caddy access log, AdGuard query log, audit, rkhunter, AIDE; redacts secrets; to VictoriaLogs.", addr:"internal", login:"-", upd:"manual", bak:"partial"},
+  {id:"timers", t:"Timers", s:"", x:684, y:62, w:150, h:48, z:"Host layer", what:"Scheduled health checks, guarded updates, reminders and security scans.", addr:"-", login:"-", upd:"apt", bak:"partial"},
+  {id:"backup", t:"Backup", s:"restic · snapper", x:842, y:62, w:88, h:48, z:"Host layer", what:"Snapper snapshots of / and /srv.", addr:"-", login:"service login", upd:"apt", bak:"-"},
+  {id:"vault", t:"Vault", s:"systemd-creds · TPM2", x:938, y:62, w:100, h:48, z:"Host layer", what:"Encrypted secrets. System scope bound to TPM PCR 7; user scope for lab, delivered to tmpfs at start.", addr:"-", login:"-", upd:"-", bak:"no"},
+  {id:"adguard", t:"AdGuard Home", s:"DNS · split horizon", x:212, y:152, w:180, h:52, z:"Entry", what:"DNS and ad blocking for the house and the tailnet. Rewrites an internal name to the LAN or Tailscale address.", addr:"internal", login:"SSO", sso:1, upd:"report", bak:"yes"},
+  {id:"caddy", t:"Caddy", s:"internal CA · WAF · SSO gate", x:410, y:152, w:390, h:52, z:"Entry", what:"Reverse proxy for every UI. LAN/Tailscale only, CrowdSec bouncer + AppSec WAF, security headers, redacted access log, forward_auth to Authelia.", addr:"internal", login:"-", upd:"local build", bak:"yes"},
+  {id:"crowdsec", t:"CrowdSec engine", s:"edge · LAPI · AppSec", x:818, y:152, w:222, h:52, z:"Entry", what:"Reads Caddy, SSH and Authelia Decides bans; the host bouncer and Caddy enforce them.", addr:"internal", login:"-", upd:"report", bak:"yes"},
+  {id:"authelia", t:"Authelia", s:"", x:212, y:268, w:126, h:52, z:"ops", what:"Single sign-on with TOTP for the admin UIs; OIDC provider for Seafile, Kavita, Audiobookshelf.", addr:"internal", login:"service login", upd:"report", bak:"yes"},
+  {id:"homepage", t:"Homepage", s:"", x:350, y:268, w:126, h:52, z:"ops", what:"Start page with live widgets. Reaches apps only through Caddy with their API keys.", addr:"internal", login:"SSO", sso:1, upd:"auto", bak:"yes"},
+  {id:"grafana", t:"Grafana", s:"", x:488, y:268, w:126, h:52, z:"ops", what:"Log search and dashboards on VictoriaLogs. SSO header login.", addr:"internal", login:"SSO", sso:1, upd:"report", bak:"yes"},
+  {id:"victorialogs", t:"VictoriaLogs", s:"30 days", x:626, y:268, w:126, h:52, z:"ops", what:"Central log store, 30-day retention. No UI route (no auth): Grafana is the UI.", addr:"internal", login:"-", upd:"auto", bak:"no"},
+  {id:"gatus", t:"Gatus", s:"", x:764, y:268, w:126, h:52, z:"ops", what:"Uptime checks for every app and host heartbeats. Alerts go to ntfy.", addr:"internal", login:"SSO", sso:1, upd:"auto", bak:"yes"},
+  {id:"ntfy", t:"ntfy", s:"", x:902, y:268, w:126, h:52, z:"ops", what:"Push notifications to the phone: alerts, weekly update report, reminders.", addr:"internal", login:"service login", upd:"auto", bak:"yes"},
+  {id:"jellyfin", t:"Jellyfin", s:"iGPU", x:212, y:480, w:126, h:52, z:"media", what:"Media server (movies, tv, tv-asian, anime, animation, music, photos). Intel iGPU transcoding.", addr:"internal", login:"service login", upd:"auto", bak:"partial"},
+  {id:"kavita", t:"Kavita", s:"", x:350, y:480, w:126, h:52, z:"media", what:"Books and comics reader (OPDS for e-reader apps). Library read-only.", addr:"internal", login:"service login", upd:"auto", bak:"yes"},
+  {id:"audiobookshelf", t:"Audiobookshelf", s:"", x:488, y:480, w:140, h:52, z:"media", what:"Audiobooks and podcasts, with mobile apps.", addr:"internal", login:"service login", upd:"auto", bak:"partial"},
+  {id:"kanidm", t:"Kanidm", s:"users", x:764, y:326, w:126, h:52, z:"ops", what:"User directory: groups admins, family, guests; guest expiry dates. LDAPS for Authelia and Jellyfin (read-only service accounts).", addr:"internal", login:"service login", upd:"report", bak:"yes"},
+  {id:"victoriametrics", t:"VictoriaMetrics", s:"1 year", x:626, y:326, w:126, h:52, z:"ops", what:"Metrics store, 1-year retention. Fed by Vector (remote write).", addr:"internal", login:"service login", upd:"auto", bak:"no"},
+  {id:"vaultwarden", t:"Vaultwarden", s:"", x:212, y:594, w:180, h:46, z:"vault", what:"Password manager (Bitwarden apps). Own login + 2FA (apps cannot pass SSO).", addr:"internal", login:"service login", upd:"report", bak:"yes"},
+  {id:"stalwart", t:"Stalwart mail", s:"", x:212, y:652, w:180, h:46, z:"vault", what:"Internal mail server with calendars and contacts (CalDAV and CardDAV).", addr:"internal", login:"service login", upd:"report", bak:"yes"},
+  {id:"affine", t:"AFFiNE", s:"", x:526, y:728, w:150, h:56, z:"notes", what:"Notes, documents and whiteboards. Local accounts (no SSO: the app cannot trust the homelab CA); the admin creates accounts or invites by mail.", addr:"internal", login:"service login", upd:"report", bak:"yes"},
+  {id:"affinedb", t:"PostgreSQL", s:"notes-db", x:690, y:728, w:150, h:56, z:"notes", what:"PostgreSQL 16 + pgvector for AFFiNE. Password from the vault (file).", addr:"internal", login:"-", upd:"report", bak:"yes"},
+  {id:"affineredis", t:"Redis", s:"notes-redis", x:854, y:728, w:150, h:56, z:"notes", what:"Cache and queues for AFFiNE. No persistence.", addr:"internal", login:"-", upd:"auto", bak:"-"},
+  {id:"gitea", t:"Gitea", s:"", x:212, y:766, w:176, h:44, z:"git", what:"Local Git hub.", addr:"internal", login:"service login", upd:"report", bak:"yes"},
+  {id:"seafile", t:"Seafile", s:"", x:526, y:604, w:150, h:56, z:"files", what:"Personal files. Encrypted libraries: the library password never stays on the server.", addr:"internal", login:"service login", upd:"report", bak:"yes"},
+  {id:"seafiledb", t:"MariaDB", s:"seafile-db", x:690, y:604, w:150, h:56, z:"files", what:"Database for Seafile. Root password from the vault (file), not reachable from the LAN.", addr:"internal", login:"-", upd:"report", bak:"yes"},
+  {id:"seafileredis", t:"Redis", s:"seafile-redis", x:854, y:604, w:150, h:56, z:"files", what:"Cache for Seafile. No persistence.", addr:"internal", login:"-", upd:"auto", bak:"-"},
+  {id:"automation", t:"Media automation", s:"requests · library upkeep", x:764, y:480, w:264, h:52, z:"media", what:"Automates requests, library upkeep and subtitles for the media server.", addr:"internal", login:"SSO", sso:1, upd:"auto", bak:"yes"},
+];
+const FLOWS = [
+  {id:"web", name:"Web access", c:"--f-web", edges:[["pc","caddy"],["tv","caddy"],["caddy","authelia"],["caddy","homepage"],["caddy","grafana"],["caddy","jellyfin"],["caddy","kavita"],["caddy","audiobookshelf"],["caddy","cockpit"],["caddy","vaultwarden"],["caddy","seafile"],["caddy","affine"],["caddy","gitea"],["affine","affinedb"],["affine","affineredis"],["seafile","seafiledb"],["seafile","seafileredis"]], steps:["Browser asks AdGuard for an internal name and gets the LAN address.", "Caddy accepts only LAN/Tailscale clients, checks CrowdSec bans and the AppSec WAF.", "For SSO sites Caddy asks Authelia; without a session you go to the SSO login (password + TOTP).", "Caddy forwards to the app on an internal address (published container port)."]},
+  {id:"remote", name:"Remote access", c:"--f-remote", edges:[["phone","tailscale"],["tailscale","adguard"],["tailscale","caddy"],["ntfy","phone"]], steps:["Phone joins the tailnet (Tailscale).", "AdGuard (global nameserver) answers with the Tailscale address.", "Same Caddy, same SSO and WAF as at home.", "ntfy pushes alerts to the phone."]},
+  {id:"dns", name:"DNS", c:"--f-dns", edges:[["pc","adguard"],["tv","adguard"],["adguard","internet"]], steps:["Orbi DHCP gives an internal address as DNS.", "AdGuard blocks ads/trackers; split horizon for an internal name.", "Other names go to the upstream resolvers."]},
+  {id:"logs", name:"Logs & security", c:"--f-logs", edges:[["caddy","vector"],["authelia","vector"],["vector","victorialogs"],["victorialogs","grafana"],["caddy","crowdsec"],["authelia","crowdsec"],["crowdsec","firewall"],["gatus","caddy"],["timers","gatus"],["gatus","ntfy"]], steps:["Vector collects journald, Caddy, audit, rkhunter, AIDE; redacts secrets.", "VictoriaLogs keeps 30 days; search in Grafana."]},
+  {id:"metrics", name:"Metrics", c:"--f-metrics", edges:[["caddy","vector"],["authelia","vector"],["crowdsec","vector"],["gatus","vector"],["vector","victoriametrics"],["victoriametrics","grafana"]], steps:["node_exporter (host) and the apps expose metrics on an internal address only.", "Vector scrapes them every 30 s and reads per-container CPU and memory from cgroups.", "VictoriaMetrics keeps one year (not in the backup).", "Grafana dashboards: Overview, Resources, Web, Security, Availability, DNS, Media."]},
+  {id:"idm", name:"Users & SSO", c:"--f-idm", edges:[["kanidm","authelia"],["jellyfin","kanidm"],["caddy","authelia"],["seafile","caddy"],["kavita","caddy"],["audiobookshelf","caddy"],["phone","caddy"],["pc","caddy"]], steps:["Admin creates a user in Kanidm and adds a group: admins, family or guests; guests get an expiry date.", "Authelia reads users and groups from Kanidm over LDAPS: admins reach the admin UIs with TOTP; family and guests are refused there.", "Seafile, Kavita and Audiobookshelf use single sign-on through Authelia (OIDC): admins and family allowed, guests denied."]},
+  {id:"mail", name:"Mail", c:"--f-mail", edges:[["authelia","stalwart"],["vaultwarden","stalwart"],["seafile","stalwart"],["affine","stalwart"],["gitea","stalwart"],["stalwart","kanidm"],["stalwart","pc"],["stalwart","phone"]], steps:["Authelia, Vaultwarden and Seafile log in to the relay (an internal address, STARTTLS) with their own Kanidm identity (group mail-relay).", "Stalwart accepts only internal recipients (the internal domain); each app may send only as its own address.", "Mail lands in the user's mailbox (Kanidm admins/family); clients read it over IMAPS on LAN or Tailscale."]},
+  {id:"iac", name:"Host as code", c:"--f-iac", edges:[["ansible","firewall"],["ansible","timers"]], steps:["Ansible runs on the PC and reads the repository on the host (single source of truth).", "It installs about 185 files (scripts, units, quadlets, firewall rules, system settings), packages and enabled units, and only runs daemon-reload.", "It never restarts a container or the firewall and never touches a secret value.", "Check mode shows any difference between the repository and the host; verify.yml checks health, firewall, vault names and program checksums."]},
+  {id:"backup", name:"Backups", c:"--f-backup", edges:[["backup","pcbackup"],["pcbackup","lacie"],["vault","backup"],["vaultwarden","backup"],["seafile","backup"],["seafiledb","backup"]], steps:["Snapper snapshot of /srv (read-only bind).", "restic sends appdata, the config repository, /etc, photos, music, books to the PC rest-server (append-only).", "The PC mirrors repository A to the LaCie disk.", "Restore from the restic repository or a snapper snapshot."]},
+  {id:"upd", name:"Updates", c:"--f-upd", edges:[["timers","registries"],["timers","ntfy"],["internet","firewall"]], steps:["Every Sunday the update job reads the list of tracked images.", "Eligible: 14 days for a new version, 3 for a rebuild, no major jump, no new CRITICAL.", "Snapshot, swap digest, restart, health gate, automatic rollback.", "Report to ntfy. Core services wait for your approval. Debian security updates run daily."]},
+  {id:"sec", name:"Secrets", c:"--f-sec", edges:[["bitwarden","vault"],["vault","authelia"],["vault","grafana"],["vault","homepage"],["vault","backup"]], steps:["You type a secret only at a vault prompt in your own terminal.", "systemd-creds encrypts it (system scope bound to TPM PCR 7).", "A credential helper decrypts it to tmpfs when a service starts; files are mounted read-only.", "Only names are listed in an inventory; values never appear on a command line or in chat."]},
+];
+const byId = Object.fromEntries(N.map(n=>[n.id,n]));
+const svg = document.getElementById("map"), NS="http://www.w3.org/2000/svg";
+const el = (tag, attrs={}, parent=svg) => { const e=document.createElementNS(NS,tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const ISO = new Set(["ops","media","arr","vpn","vault","files","notes","git"]); // networks created with isolate=true
+const zoneOf = n => ZONES.find(z => z.id===n.z || z.label===n.z);
+const KEY = {}; N.filter(n=>!n.ext).forEach((n,i)=>{ KEY[n.id] = String(i+1).padStart(2,"0"); });
+const DASH = ["", "9 4", "5 3", "11 3 2 3", "16 5", "2 3", "1 5", "13 4 4 4", "7 7", "3 3 9 3", "10 2", "20 4 2 4"];
+const dashOf = f => DASH[FLOWS.indexOf(f) % DASH.length];
+
+// building outline: every zone is on the laptop
+const defs = el("defs",{});
+el("rect",{x:190,y:16,width:870,height:816,class:"bldg"});
+el("text",{x:204,y:34,class:"bldg-label"}).textContent="laptop · Lenovo Legion Y540 · LUKS2 + TPM2 · Secure Boot";
+const mark = el("marker",{id:"arrow",viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"},defs);
+el("path",{d:"M0,0 L10,5 L0,10 z",style:"fill:var(--route)"},mark);
+for (const z of ZONES) if (ISO.has(z.id)){ const p=el("pattern",{id:"h-"+z.id,width:7,height:7,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);
+  el("line",{x1:0,y1:0,x2:0,y2:7,style:`stroke:var(--rh-${z.id});stroke-width:1.1`},p); }
+
+// rooms
+const ROOM = {}, FIT = [];
+for (const z of ZONES){
+  const mods = N.filter(n=>zoneOf(n)===z); const minY = mods.length ? Math.min(...mods.map(n=>n.y)) : z.y+40;
+  const g=el("g",{class:"room"+(ISO.has(z.id)?" iso":"")}); g.style.setProperty("--rt",`var(--rt-${z.id})`);
+  el("rect",{x:z.x,y:z.y,width:z.w,height:z.h,class:"rect"},g);
+  if (ISO.has(z.id)) el("rect",{x:z.x,y:z.y,width:z.w,height:z.h,class:"hatch",style:`fill:url(#h-${z.id})`},g);
+  const t=el("text",{x:z.x+12,y:z.y+17,class:"rn"},g); t.textContent=z.label;
+  el("title",{},g).textContent=z.label+" · "+z.cidr;
+  if (minY - z.y >= 29) { const c=el("text",{x:z.x+12,y:z.y+30,class:"rc"},g); c.textContent=z.cidr; FIT.push([c,z.cidr,z.w-24]); }
+  else { const s=el("tspan",{class:"rc",dx:12},t); s.textContent=z.cidr; FIT.push([s,z.cidr,()=>z.w-12-24-(t.getComputedTextLength()-s.getComputedTextLength())]); }
+  ROOM[z.id]=g;
+}
+
+// doors: where a route crosses the wall of an isolated network
+const doorLayer = el("g",{}); const DOORS = new Map(); const DOOR_OF = [];
+function exitPoint(z, p, q){ // first crossing of the rectangle's boundary going from p (inside) to q
+  const dx=q[0]-p[0], dy=q[1]-p[1]; let best=null;
+  const test=(t,side,x,y)=>{ if(t>0.001 && t<1 && (!best||t<best.t)) best={t,side,x,y}; };
+  if(dx) { let t=(z.x-p[0])/dx; let y=p[1]+dy*t; if(y>=z.y+14&&y<=z.y+z.h-14) test(t,"l",z.x,y);
+           t=(z.x+z.w-p[0])/dx; y=p[1]+dy*t; if(y>=z.y+14&&y<=z.y+z.h-14) test(t,"r",z.x+z.w,y); }
+  if(dy) { let t=(z.y-p[1])/dy; let x=p[0]+dx*t; if(x>=z.x+14&&x<=z.x+z.w-14) test(t,"t",x,z.y);
+           t=(z.y+z.h-p[1])/dy; x=p[0]+dx*t; if(x>=z.x+14&&x<=z.x+z.w-14) test(t,"b",x,z.y+z.h); }
+  return best; }
+function door(z, hit, edgeIdx){
+  if (hit.side==="t"){ const le=z.x+12+z.label.length*10.2+22; if(hit.x<le) hit.x=Math.min(z.x+z.w-16,le); }
+  if (hit.side==="l"||hit.side==="r"){ if(hit.y<z.y+38) hit.y=z.y+38; }
+  const k=`${z.id}|${hit.side}|${Math.round((hit.side==="t"||hit.side==="b"?hit.x:hit.y)/64)}`;
+  let d=DOORS.get(k);
+  if(!d){ const horiz = hit.side==="t"||hit.side==="b"; const W=20;
+    const H = horiz ? [hit.x-W/2,hit.y] : [hit.x,hit.y-W/2], G = horiz ? [hit.x+W/2,hit.y] : [hit.x,hit.y+W/2];
+    const n = {t:[0,1],b:[0,-1],l:[1,0],r:[-1,0]}[hit.side]; const L=[H[0]+n[0]*W,H[1]+n[1]*W];
+    const cr=(L[0]-H[0])*(G[1]-H[1])-(L[1]-H[1])*(G[0]-H[0]);
+    const g=el("g",{class:"door"},doorLayer);
+    el("line",{x1:H[0],y1:H[1],x2:G[0],y2:G[1],class:"gap"},g);
+    el("path",{d:`M${H[0]},${H[1]} L${L[0]},${L[1]} A${W} ${W} 0 0 ${cr>0?1:0} ${G[0]},${G[1]}`,class:"sw"},g);
+    d={g,edges:new Set()}; DOORS.set(k,d); }
+  d.edges.add(edgeIdx); DOOR_OF[edgeIdx]=(DOOR_OF[edgeIdx]||[]).concat(d); }
+
+// edges (routes)
+const edgeLayer = el("g",{});
+const EDGES = [];
+function clip(n, tx, ty){ const cx=n.x+n.w/2, cy=n.y+n.h/2, dx=tx-cx, dy=ty-cy; if(!dx&&!dy) return [cx,cy];
+  const s=Math.min(Math.abs((n.w/2+3)/(dx||1e-9)), Math.abs((n.h/2+3)/(dy||1e-9))); return [cx+dx*s, cy+dy*s]; }
+const seen = {};
+FLOWS.forEach(f=>f.edges.forEach(([a,b])=>{
+  const key=[a,b].sort().join("|"); seen[key]=(seen[key]||0)+1;
+  const A=byId[a], B=byId[b]; const ac=[A.x+A.w/2,A.y+A.h/2], bc=[B.x+B.w/2,B.y+B.h/2];
+  const p1=clip(A,bc[0],bc[1]), p2=clip(B,ac[0],ac[1]);
+  const mx=(p1[0]+p2[0])/2, my=(p1[1]+p2[1])/2, len=Math.hypot(p2[0]-p1[0],p2[1]-p1[1])||1;
+  const off=(seen[key]-1)*14 + Math.min(26, len*.06);
+  const nx=-(p2[1]-p1[1])/len*off, ny=(p2[0]-p1[0])/len*off;
+  const path=el("path",{d:`M${p1[0].toFixed(1)},${p1[1].toFixed(1)} Q${(mx+nx).toFixed(1)},${(my+ny).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`,class:"edge"},edgeLayer);
+  const idx=EDGES.length; EDGES.push({a,b,flow:f.id,path});
+  const za=zoneOf(A), zb=zoneOf(B);
+  if (za && zb && za!==zb){
+    if (ISO.has(za.id)){ const h=exitPoint(za,p1,p2); if(h) door(za,h,idx); }
+    if (ISO.has(zb.id)){ const h=exitPoint(zb,p2,p1); if(h) door(zb,h,idx); } }
+}));
+
+// fixtures (modules)
+const NODE_EL = {}, LAYOUT = [];
+for (const n of N){
+  const g=el("g",{class:"node"+(n.ext?" ext":"")+(n.off?" off":""),tabindex:"0",role:"button","aria-label":(KEY[n.id]?`${KEY[n.id]} `:"")+n.t+": "+n.what});
+  el("title",{},g).textContent=n.t+" · "+n.s;
+  el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:2,class:"box"},g);
+  const tx = KEY[n.id] ? n.x+16 : n.x+10;
+  const t=el("text",{x:tx,y:n.y+21,class:"t"},g); t.textContent=n.t;
+  const s=el("text",{x:tx,y:n.y+38,class:"s"},g); s.textContent=n.s;
+  LAYOUT.push({n,t,s,tx});
+  if (KEY[n.id]){ const kb=el("g",{class:"kb"},g); el("circle",{cx:n.x,cy:n.y+13,r:9},kb); el("text",{x:n.x,y:n.y+16.5},kb).textContent=KEY[n.id]; }
+  if (n.sso) el("text",{x:n.x+n.w-8,y:n.y+15,class:"sso"},g).textContent="SSO";
+  g.addEventListener("click",()=>selectNode(n.id));
+  g.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); selectNode(n.id);} });
+  NODE_EL[n.id]=g;
+}
+const W = (e,str)=>{ e.textContent=str; return e.getComputedTextLength(); };
+function layoutNodes(){ for (const {n,t,s,tx} of LAYOUT){
+  const aw=n.w-(tx-n.x)-(n.sso?34:8), sw=n.w-(tx-n.x)-8;
+  let fs=13.5; t.style.fontSize=fs+"px"; if(!W(t,n.t)) return;
+  while(W(t,n.t)>aw && fs>11.5){ fs-=1; t.style.fontSize=fs+"px"; }
+  if(W(t,n.t)>aw){ let x=n.t; while(W(t,x+"…")>aw && x.length>2) x=x.slice(0,-1); t.textContent=x.trimEnd()+"…"; }
+  if(!n.s) continue;
+  s.style.fontSize="";
+  const parts=n.s.split(" · "); let lines=[], cur="";
+  for(const p of parts){ const c=cur?cur+" · "+p:p; if(W(s,c)<=sw) cur=c; else { if(cur) lines.push(cur); cur=p; } } lines.push(cur);
+  let out=[]; for(const l of lines){ if(W(s,l)<=sw) out.push(l); else { let c2=""; for(const w of l.split(" ")){ const c=c2?c2+" "+w:w; if(W(s,c)<=sw||!c2) c2=c; else { out.push(c2); c2=w; } } out.push(c2); } }
+  lines=out; if(lines.length>2) lines=[lines[0], lines.slice(1).join(" ")];
+  let sf=10.5; while(lines.some(l=>W(s,l)>sw) && sf>9.2){ sf-=.5; s.style.fontSize=sf+"px"; }
+  lines=lines.map(l=>{ if(W(s,l)<=sw) return l; let x=l; while(W(s,x+"…")>sw && x.length>2) x=x.slice(0,-1); return x.trimEnd()+"…"; });
+  s.textContent=""; lines.forEach((l,i)=>{ const ts=document.createElementNS(NS,"tspan"); ts.setAttribute("x",tx); if(i) ts.setAttribute("dy","12"); ts.textContent=l; s.appendChild(ts); });
+  const two=lines.length>1; t.setAttribute("y",n.y+(two?16:21)); s.setAttribute("y",n.y+(two?29:38)); } }
+function fitAll(){ layoutNodes(); for (const [t,full,mw] of FIT){ t.textContent=full; let len=t.getComputedTextLength(); if(!len) return;
+  const maxW = typeof mw==="function" ? mw() : mw; let s=full; while(len>maxW && s.length>3){ s=s.slice(0,-1); t.textContent=s.trimEnd()+"…"; len=t.getComputedTextLength(); } } }
+fitAll(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+
+// flow buttons: identity by dash pattern, not colour
+const nav=document.getElementById("flows"), find=document.getElementById("find"), side=document.getElementById("side");
+const mk=(id,name,dash)=>{ const b=document.createElement("button"); b.type="button"; b.className="btn"; b.id="flow-"+id; b.setAttribute("aria-pressed","false");
+  b.innerHTML=`<svg viewBox="0 0 30 8" aria-hidden="true"><line x1="0" y1="4" x2="30" y2="4" ${dash?`stroke-dasharray="${dash}"`:""}/></svg>${name}`;
+  b.addEventListener("click",()=>id==="all"?reset():selectFlow(id)); nav.appendChild(b); return b; };
+mk("all","Overview","");
+FLOWS.forEach(f=>mk(f.id,f.name,dashOf(f)));
+const swatch = f => `<svg width="26" height="8" viewBox="0 0 30 8" aria-hidden="true" style="vertical-align:middle;margin-right:6px"><line x1="0" y1="4" x2="30" y2="4" stroke="currentColor" stroke-width="2.2" ${dashOf(f)?`stroke-dasharray="${dashOf(f)}"`:""}/></svg>`;
+
+function press(id){ nav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.id==="flow-"+id?"true":"false")); }
+function clearSearch(){ find.value=""; document.querySelectorAll("#tbl tbody tr").forEach(r=>r.classList.remove("nomatch")); Object.values(NODE_EL).forEach(g=>g.classList.remove("hit")); }
+function clearState(){ clearSearch(); EDGES.forEach(e=>{e.path.classList.remove("on","dim"); e.path.removeAttribute("marker-end"); e.path.removeAttribute("stroke-dasharray");});
+  DOORS.forEach(d=>d.g.classList.remove("on")); Object.values(ROOM).forEach(g=>g.classList.remove("faint"));
+  Object.values(NODE_EL).forEach(g=>g.classList.remove("dim","sel")); document.querySelectorAll("#tbl tbody tr").forEach(r=>r.classList.remove("cur")); }
+function light(e,idx){ const f=FLOWS.find(x=>x.id===e.flow); e.path.classList.add("on"); e.path.setAttribute("marker-end","url(#arrow)");
+  const d=dashOf(f); if(d) e.path.setAttribute("stroke-dasharray",d); edgeLayer.appendChild(e.path); (DOOR_OF[idx]||[]).forEach(x=>x.g.classList.add("on")); }
+function focusRooms(nodes){ const keep=new Set(); nodes.forEach(k=>{ const z=zoneOf(byId[k]); if(z) keep.add(z.id); });
+  ZONES.forEach(z=>{ if(!keep.has(z.id)) ROOM[z.id].classList.add("faint"); }); }
+function setState(s){ side.dataset.state=s; side.classList.remove("folded"); }
+
+const closeBtn = '<div class="hb"><button type="button" class="btn fold" id="fold" aria-expanded="true">Hide</button><button type="button" class="btn close" id="close" aria-label="Close details">Close</button></div>';
+function bindClose(){ const c=document.getElementById("close"); if(c) c.addEventListener("click",reset);
+  const f=document.getElementById("fold"); if(f) f.addEventListener("click",()=>{ const on=side.classList.toggle("folded"); f.textContent=on?"Show":"Hide"; f.setAttribute("aria-expanded",on?"false":"true"); }); }
+function reset(){ clearState(); press("all"); setState("overview");
+  const count=N.filter(n=>!n.ext&&!["firewall","vault","timers","backup","medialib","tailscale","cockpit","vector"].includes(n.id)).length;
+  side.innerHTML=`<h2>What runs where</h2>
+  <p>One laptop runs a set of containerized modules in isolated networks, behind one entry point (Caddy) and one DNS server (AdGuard).</p>
+  <dl><dt>Inbound</dt><dd>only 53 (DNS) and 443 (Caddy) on the LAN; Tailscale for remote</dd>
+  <dt>Logins</dt><dd>SSO + TOTP for admin UIs; own logins for TV/phone apps</dd>
+  <dt>Egress</dt><dd>firewall rules limit what each network can send out</dd>
+  <dt>Copies</dt><dd>snapper hourly · restic nightly → PC → LaCie</dd>
+  <dt>Updates</dt><dd>guarded weekly, automatic rollback</dd></dl>
+  <p class="hint">Select a flow above, or click a module on the plan.</p>`; }
+
+function selectFlow(id){ clearState(); press(id); setState("detail"); const f=FLOWS.find(x=>x.id===id); const nodes=new Set();
+  EDGES.forEach((e,i)=>{ if(e.flow===id){ light(e,i); nodes.add(e.a); nodes.add(e.b);} else e.path.classList.add("dim"); });
+  Object.entries(NODE_EL).forEach(([k,g])=>{ if(!nodes.has(k)) g.classList.add("dim"); }); focusRooms(nodes);
+  side.innerHTML=`<div class="head"><h2>${swatch(f)}${f.name}</h2>${closeBtn}</div><ol>${f.steps.map(s=>`<li>${s}</li>`).join("")}</ol>
+  <p class="sub">Modules on this route</p>
+  <div class="chips">${[...nodes].map(k=>`<button class="chip" type="button" data-n="${k}">${KEY[k]?KEY[k]+" · ":""}${byId[k].t}</button>`).join("")}</div>`;
+  side.querySelectorAll("[data-n]").forEach(c=>c.addEventListener("click",()=>selectNode(c.dataset.n))); bindClose(); revealSet(nodes);
+  if(isPhone()){ side.classList.add("folded"); const fb=document.getElementById("fold"); if(fb){ fb.textContent="Show"; fb.setAttribute("aria-expanded","false"); } } }
+
+function selectNode(id){ clearState(); press(""); setState("detail"); const n=byId[id]; const flows=new Set(); const nodes=new Set([id]);
+  EDGES.forEach((e,i)=>{ if(e.a===id||e.b===id){ light(e,i); flows.add(e.flow); nodes.add(e.a); nodes.add(e.b);} else e.path.classList.add("dim"); });
+  Object.entries(NODE_EL).forEach(([k,g])=>{ if(!nodes.has(k)) g.classList.add("dim"); }); NODE_EL[id].classList.add("sel"); focusRooms(nodes);
+  const row=document.querySelector(`#tbl tbody tr[data-id="${id}"]`); if(row) row.classList.add("cur");
+  const link = n.url ? `<a href="${n.url}" target="_blank" rel="noopener">${n.addr}</a>` : n.addr;
+  const peers=[...nodes].filter(k=>k!==id);
+  const room = (n.off?" · prepared, off":"")+(n.ext?" · outside the laptop":"");
+  side.innerHTML=`<div class="head"><div style="display:flex;gap:10px;align-items:flex-start">${KEY[id]?`<span class="keytag">${KEY[id]}</span>`:""}<h2>${n.t}</h2></div>${closeBtn}</div><p>${n.what}</p>
+  <dl><dt>Zone</dt><dd>${n.z}${room}</dd><dt>Address</dt><dd>${link}</dd><dt>Login</dt><dd>${n.login}</dd><dt>Updates</dt><dd>${n.upd}</dd><dt>Backup</dt><dd>${n.bak}</dd></dl>
+  ${peers.length?`<p class="sub">Talks to</p><div class="chips">${peers.map(k=>`<button class="chip" type="button" data-n="${k}">${KEY[k]?KEY[k]+" · ":""}${byId[k].t}</button>`).join("")}</div>`:""}
+  ${flows.size?`<p class="sub">Routes through here</p><div class="chips">${[...flows].map(fid=>{const f=FLOWS.find(x=>x.id===fid);return `<button class="chip" type="button" data-f="${fid}">${swatch(f)}${f.name}</button>`;}).join("")}</div>`:""}`;
+  side.querySelectorAll("[data-n]").forEach(c=>c.addEventListener("click",()=>selectNode(c.dataset.n)));
+  side.querySelectorAll("[data-f]").forEach(c=>c.addEventListener("click",()=>selectFlow(c.dataset.f))); bindClose(); reveal(id); }
+
+const isPhone = () => matchMedia("(max-width:760px)").matches;
+function revealPoint(cx, cy){ const sheet=document.getElementById("sheet"), k=svg.clientWidth/1240;
+  if (sheet.scrollWidth>sheet.clientWidth) sheet.scrollTo({left:Math.max(0,cx*k-sheet.clientWidth/2),behavior:"smooth"});
+  const py=sheet.getBoundingClientRect().top+scrollY+cy*k;
+  if (isPhone()) scrollTo({top:Math.max(0,py-innerHeight*.2),behavior:"smooth"});
+  else { const vy=py-scrollY; if(vy<80||vy>innerHeight-80) scrollTo({top:Math.max(0,py-innerHeight/2),behavior:"smooth"}); } }
+function reveal(id){ const n=byId[id]; revealPoint(n.x+n.w/2, n.y+n.h/2); }
+function revealSet(ids){ const b=[...ids].map(k=>byId[k]);
+  if (isPhone()){ const top=b.reduce((m,n)=>n.y<m.y?n:m); return revealPoint(top.x+top.w/2, top.y+top.h/2); }
+  const x0=Math.min(...b.map(n=>n.x)), x1=Math.max(...b.map(n=>n.x+n.w)), y0=Math.min(...b.map(n=>n.y)), y1=Math.max(...b.map(n=>n.y+n.h));
+  revealPoint((x0+x1)/2,(y0+y1)/2); }
+
+// schedule table: keyed rows, sortable headers
+const tb=document.querySelector("#tbl tbody");
+N.filter(n=>!n.ext).forEach(n=>{ const tr=document.createElement("tr"); tr.tabIndex=0; tr.dataset.id=n.id;
+  const z=zoneOf(n); const sw = z ? `<span class="zs" style="--rt:var(--rt-${z.id})"></span>` : "";
+  tr.innerHTML=`<td class="n">${KEY[n.id]}</td><td><b>${n.t}</b>${n.off?' <span class="pill">off</span>':""}</td><td data-l="Zone"><span>${sw}${n.z}</span></td><td class="m" data-l="Address"><span>${n.addr}</span></td><td data-l="Login"><span>${n.sso?'<span class="pill sso">SSO</span> ':""}${n.login}</span></td><td data-l="Updates"><span>${n.upd}</span></td><td data-l="Backup"><span>${n.bak}</span></td>`;
+  const go=()=>{ selectNode(n.id); document.getElementById("sheet").scrollIntoView({behavior:"smooth",block:"start"}); };
+  tr.addEventListener("click",go); tr.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); go(); } });
+  tb.appendChild(tr); });
+document.querySelectorAll("#tbl th").forEach(th=>th.querySelector("button").addEventListener("click",()=>{
+  const col=+th.dataset.col, num=!!th.dataset.num, dir=th.getAttribute("aria-sort")==="ascending"?-1:1;
+  document.querySelectorAll("#tbl th").forEach(x=>x.removeAttribute("aria-sort")); th.setAttribute("aria-sort",dir===1?"ascending":"descending");
+  const rows=[...tb.rows].sort((a,b)=>{ const x=a.cells[col].textContent.trim(), y=b.cells[col].textContent.trim();
+    return (num? (+x)-(+y) : x.localeCompare(y,undefined,{numeric:true,sensitivity:"base"}))*dir; }); rows.forEach(r=>tb.appendChild(r)); }));
+
+// search: dims what does not match, tells how many matched, Enter opens the first match, Escape clears
+const hay = n => [n.t,n.s,n.addr,n.login,n.z,n.what].join(" ").toLowerCase();
+find.addEventListener("input",()=>{ const raw=find.value.trim(), q=raw.toLowerCase();
+  EDGES.forEach(e=>{e.path.classList.remove("on","dim");}); DOORS.forEach(d=>d.g.classList.remove("on"));
+  Object.values(ROOM).forEach(g=>g.classList.remove("faint")); Object.values(NODE_EL).forEach(g=>g.classList.remove("dim","sel","hit"));
+  document.querySelectorAll("#tbl tbody tr").forEach(r=>r.classList.remove("cur","nomatch"));
+  if(!q){ reset(); return; }
+  press(""); const list=N.filter(n=>hay(n).includes(q)); const hit=new Set(list.map(n=>n.id));
+  Object.entries(NODE_EL).forEach(([k,g])=>g.classList.add(hit.has(k)?"hit":"dim"));
+  EDGES.forEach(e=>e.path.classList.add("dim")); document.querySelectorAll("#tbl tbody tr").forEach(r=>{ if(!hit.has(r.dataset.id)) r.classList.add("nomatch"); });
+  setState("detail"); const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  side.innerHTML = list.length
+    ? `<div class="head"><h2>${list.length} ${list.length===1?"module matches":"modules match"} “${esc(raw)}”</h2>${closeBtn}</div><div class="chips">${list.slice(0,24).map(n=>`<button class="chip" type="button" data-n="${n.id}">${KEY[n.id]?KEY[n.id]+" · ":""}${n.t}</button>`).join("")}</div>${list.length>24?`<p class="hint">Showing 24. Type more to narrow it down.</p>`:""}<p class="hint">Press Enter to open the first match.</p>`
+    : `<div class="head"><h2>No module matches “${esc(raw)}”</h2>${closeBtn}</div><p class="hint">The search looks at names, addresses, logins, zones and descriptions.</p>`;
+  side.querySelectorAll("[data-n]").forEach(c=>c.addEventListener("click",()=>selectNode(c.dataset.n))); bindClose();
+  if(list[0]) reveal(list[0].id); });
+find.addEventListener("keydown",e=>{ if(e.key==="Escape"){ find.value=""; reset(); find.blur(); }
+  if(e.key==="Enter"){ const q=find.value.trim().toLowerCase(); const m=q&&N.find(n=>hay(n).includes(q)); if(m) selectNode(m.id); } });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && side.dataset.state==="detail" && document.activeElement!==find) reset(); });
+
+reset();
+requestAnimationFrame(()=>{ if(isPhone()) document.getElementById('sheet').scrollLeft=Math.max(0,396*svg.clientWidth/1240); });
+})();
+</script>
